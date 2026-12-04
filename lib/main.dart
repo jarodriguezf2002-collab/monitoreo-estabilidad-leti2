@@ -27,7 +27,14 @@ Color hexToColor(String hex) {
 class MicrosoftSsoConfig {
   static const String clientId = '6e29c539-1074-4a31-a206-7fa7d7fdb9bf';
   static const String tenantId = '2f5a4c2b-1ce8-4b06-8a5c-7a77d7b80c9c';
-  static String get redirectUri => '${web.window.location.origin}/';
+  static String get redirectUri {
+    final loc = web.window.location;
+    if (loc.host.contains('github.io')) {
+      final path = loc.pathname.endsWith('/') ? loc.pathname : '${loc.pathname}/';
+      return '${loc.origin}$path';
+    }
+    return '${loc.origin}/';
+  }
   static const List<String> scopes = [
     'openid',
     'profile',
