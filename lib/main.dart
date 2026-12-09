@@ -1,3 +1,4 @@
+import 'push_notifications.dart';
 import 'dart:js_interop';
 import 'dart:convert';
 import 'dart:math';
@@ -309,7 +310,9 @@ class MedicionRegistro {
   }
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initPushNotifications();
   runApp(const MonitoreoEstabilidadApp());
 }
 
@@ -700,12 +703,18 @@ class _DashboardEstabilidadPageState extends State<DashboardEstabilidadPage> {
       sheet.cell(xls.CellIndex.indexByString('${col}6')).cellStyle = boldStyle;
       sheet.cell(xls.CellIndex.indexByString('${col}10')).cellStyle = boldStyle;
     }
-    sheet.cell(xls.CellIndex.indexByString('A2')).cellStyle = boldStyle;
-    sheet.cell(xls.CellIndex.indexByString('C2')).cellStyle = boldStyle;
-    sheet.cell(xls.CellIndex.indexByString('A3')).cellStyle = boldStyle;
-    sheet.cell(xls.CellIndex.indexByString('C3')).cellStyle = boldStyle;
-    sheet.cell(xls.CellIndex.indexByString('A4')).cellStyle = boldStyle;
-    sheet.cell(xls.CellIndex.indexByString('C4')).cellStyle = boldStyle;
+    final azulSuave = xls.ExcelColor.fromHexString('#FFEBF4FA');
+    final verdeSuave = xls.ExcelColor.fromHexString('#FFECF7F0');
+    const filaInicioDatos = 11;
+
+    for (var i = 0; i < datos.length; i++) {
+      final colorFila = i.isEven ? azulSuave : verdeSuave;
+      final estiloFila = xls.CellStyle(backgroundColorHex: colorFila);
+      final filaNum = filaInicioDatos + i;
+      for (final col in ['A', 'B', 'C', 'D', 'E']) {
+        sheet.cell(xls.CellIndex.indexByString('$col$filaNum')).cellStyle = estiloFila;
+      }
+    }
 
     final encoded = excelDoc.encode();
     if (encoded == null) {

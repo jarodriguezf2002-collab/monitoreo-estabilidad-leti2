@@ -1,4 +1,4 @@
-package com.example.monitoreo_estabilidad
+package com.xd.monitoreoiotgrupoleti
 
 import io.flutter.embedding.android.FlutterActivity
 
