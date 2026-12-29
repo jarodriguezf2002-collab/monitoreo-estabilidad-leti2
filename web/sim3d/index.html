@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulación 3D - Cámaras de Estabilidad</title>
+<style>
+  :root { --azul: #003DA5; --rojo: #C8102E; --gris: #666666; --claro: #EDEDED; --blanco: #FFFFFF;
+    --fondo: var(--blanco); --suave: var(--claro); --linea: var(--claro); --texto: var(--gris); --marca: var(--azul); }
+  :root.oscuro { color-scheme: dark; --fondo: #1E1E1E; --suave: #121212; --linea: var(--gris); --texto: var(--claro); --marca: var(--blanco); }
+  .oscuro #estado td.fuera, .oscuro #alarmas b, .oscuro #resultado.negado { color: var(--blanco); background: var(--rojo); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--suave); font: 14px/1.4 "Segoe UI", Roboto, Arial, sans-serif; color: var(--texto); }
+  canvas#escena { display: block; width: 100%; height: 100%; touch-action: none; }
+  .panel { position: absolute; background: var(--fondo); border: 1px solid var(--linea); border-radius: 6px; padding: 10px 12px; }
+  #estado { top: 12px; left: 12px; width: 268px; }
+  #estado table { width: 100%; border-collapse: collapse; }
+  #estado th { text-align: left; color: var(--marca); font-weight: 600; padding: 2px 0; }
+  #estado td { padding: 2px 0; font-variant-numeric: tabular-nums; text-align: right; }
+  #estado td.fuera { color: var(--rojo); font-weight: 700; }
+  #estado .linea { border-top: 1px solid var(--linea); margin-top: 6px; padding-top: 6px; }
+  #alarmas { top: 12px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 600px)); display: none; border: 2px solid var(--rojo); }
+  #alarmas b { color: var(--rojo); }
+  #alarmas div + div { border-top: 1px solid var(--linea); margin-top: 6px; padding-top: 6px; }
+  #controles { top: 12px; right: 12px; width: 268px; }
+  #controles h2, #bitacora h2 { font-size: 14px; margin: 0 0 6px; color: var(--marca); }
+  #controles summary { display: none; color: var(--marca); font-weight: 700; cursor: pointer; }
+  #controles .fila { display: flex; gap: 4px; margin-bottom: 8px; }
+  button, select { font: inherit; border-radius: 4px; border: 1px solid var(--marca); background: var(--fondo); color: var(--marca); padding: 6px 8px; cursor: pointer; }
+  button { flex: 1; }
+  button:hover { background: var(--suave); }
+  button.activo, button.principal { background: var(--azul); color: var(--blanco); }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+  button:disabled { border-color: var(--gris); color: var(--texto); background: var(--suave); cursor: default; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+  label select { min-width: 0; }
+  #bitacora { left: 12px; bottom: 12px; width: 330px; max-height: 150px; overflow: hidden; }
+  #bitacora ol { list-style: none; margin: 0; padding: 0; }
+  #bitacora li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bitacora time { color: var(--marca); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  #accion { left: 50%; bottom: 90px; transform: translateX(-50%); display: none; font-size: 15px; white-space: nowrap; }
+  #accion kbd { background: var(--azul); color: var(--blanco); border-radius: 4px; padding: 1px 8px; margin-right: 8px; font: inherit; font-weight: 700; }
+  #mira { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--azul); border: 1px solid var(--blanco); pointer-events: none; }
+  #ayuda { right: 12px; bottom: 12px; font-size: 13px; }
+  #tactil { position: absolute; right: 12px; bottom: 60px; display: none; grid-template-columns: repeat(3, 52px); gap: 6px; }
+  #tactil button { height: 48px; padding: 0; font-size: 18px; touch-action: none; user-select: none; }
+  dialog { background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; padding: 20px; width: min(400px, 92vw); color: var(--texto); }
+  dialog::backdrop { background: rgba(0, 61, 165, .35); }
+  dialog h1 { font-size: 18px; margin: 0 0 6px; color: var(--marca); }
+  dialog .personas { display: grid; gap: 8px; margin: 14px 0; }
+  dialog .personas button { text-align: left; padding: 10px 12px; }
+  #resultado { min-height: 22px; font-weight: 600; color: var(--marca); }
+  #resultado.negado { color: var(--rojo); }
+  @media (max-width: 900px) {
+    #bitacora, #ayuda { display: none; }
+    #estado { width: 200px; font-size: 12px; } #controles { width: auto; max-width: 250px; font-size: 12px; z-index: 1; }
+    #controles summary { display: block; } #controles[open] summary { margin-bottom: 8px; }
+    #alarmas { top: auto; bottom: 12px; left: 12px; right: 12px; transform: none; width: auto; font-size: 12px; padding: 6px 10px; }
+    #alarmas div + div { display: none; }
+    #tactil { bottom: 90px; }
+    #accion { bottom: 262px; font-size: 14px; }
+  }
+  @media (pointer: coarse) { #tactil { display: grid; } }
+</style>
+</head>
+<body>
+<canvas id="escena" tabindex="0" aria-label="Recorrido 3D de las cámaras de estabilidad"></canvas>
+<div id="mira"></div>
+
+<section class="panel" id="estado" aria-live="off"></section>
+<section class="panel" id="alarmas" role="alert"></section>
+
+<details class="panel" id="controles" open>
+  <summary>Opciones</summary>
+  <h2>Ir a</h2>
+  <div class="fila" id="vistas">
+    <button data-vista="entrada">Entrada</button><button data-vista="natural">Natural</button>
+  </div>
+  <div class="fila">
+    <button data-vista="acelerada">Acelerada</button><button data-vista="planta">Planta</button>
+  </div>
+  <h2>Velocidad del clima</h2>
+  <div class="fila" id="ritmo">
+    <button data-ritmo="1" class="activo">×1</button><button data-ritmo="5">×5</button><button data-ritmo="20">×20</button>
+  </div>
+  <h2>Climatizador</h2>
+  <label>Natural <select id="modo-natural"></select></label>
+  <label>Acelerada <select id="modo-acelerada"></select></label>
+</details>
+
+<section class="panel" id="bitacora"><h2>Bitácora de sensores</h2><ol></ol></section>
+<div class="panel" id="accion"></div>
+<div class="panel" id="ayuda">Clic para mirar con el ratón · WASD o flechas para caminar · E para usar · Esc para soltar</div>
+<div id="tactil">
+  <span></span><button data-tecla="KeyW" aria-label="Avanzar">▲</button><span></span>
+  <button data-tecla="KeyA" aria-label="Izquierda">◀</button><button data-tecla="KeyS" aria-label="Retroceder">▼</button><button data-tecla="KeyD" aria-label="Derecha">▶</button>
+  <span></span><button id="usar" aria-label="Usar">E</button><span></span>
+</div>
+
+<dialog id="biometrico">
+  <h1>Lector biométrico de la antesala</h1>
+  <p style="margin:0">Elige quién coloca el dedo en el lector.</p>
+  <div class="personas"></div>
+  <div id="resultado"></div>
+  <div style="display:flex;margin-top:10px"><button id="cerrar-bio">Cancelar</button></div>
+</dialog>
+
+<script type="module" src="sim.js"></script>
+</body>
+</html>

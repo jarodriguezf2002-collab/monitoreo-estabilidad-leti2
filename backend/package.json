@@ -1,0 +1,19 @@
+{
+  "name": "leti-monitoreo-backend",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "node servidor.mjs --demo",
+    "start": "node servidor.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
+  }
+}
